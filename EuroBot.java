@@ -5,8 +5,8 @@ public class EuroBot {
 
     // --- AERODROME EURO ---
     static String PAIR_AERODROME = "0xe846373c1a92b167b4e9cd5d8e4d6b1db9e90ec7";
-    static double EURO_AERO_MIN = Double.parseDouble(System.getenv().getOrDefault("EURO_AERO_MIN","1.1052"));
-    static double EURO_AERO_MAX = Double.parseDouble(System.getenv().getOrDefault("EURO_AERO_MAX","1.1275"));
+    static double EURO_AERO_MIN = Double.parseDouble(System.getenv().getOrDefault("EURO_AERO_MIN","1.0843"));
+    static double EURO_AERO_MAX = Double.parseDouble(System.getenv().getOrDefault("EURO_AERO_MAX","1.0974"));
     static boolean jaAlertouEuroAero = false;
 
     // --- JPYC / USDC - ETHEREUM ---
