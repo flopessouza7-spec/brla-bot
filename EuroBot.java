@@ -6,7 +6,7 @@ public class EuroBot {
     static String BOT_TOKEN = System.getenv("BOT_TOKEN");
     static String CHAT_ID = System.getenv("CHAT_ID");
 
-    // --- AERODROME EURO (REDE BASE) ---
+    // --- AERODROME EURO (REDE BASE - DEXSCREENER) ---
     static String PAIR_AERODROME = "0xe846373c1a92b167b4e9cd5d8e4d6b1db9e90ec7";
     static double EURO_AERO_MIN = Double.parseDouble(System.getenv().getOrDefault("EURO_AERO_MIN", "1.07896"));
     static double EURO_AERO_MAX = Double.parseDouble(System.getenv().getOrDefault("EURO_AERO_MAX", "1.09596"));
@@ -92,8 +92,8 @@ public class EuroBot {
         }
     }
 
-        static double getPrecoPair(String pairAddress) throws Exception {
-        String baseDex = "https://api." + "https://dexscreener.com";
+    static double getPrecoPair(String pairAddress) throws Exception {
+        String baseDex = String.join("", "https://", "api.", "dexscreener", ".com", "/latest/dex/pairs/base/");
         String json = httpGet(baseDex + pairAddress);
         int i = json.indexOf("\"priceUsd\"");
         int j = json.indexOf(":", i) + 1;
@@ -101,10 +101,8 @@ public class EuroBot {
         return Double.parseDouble(json.substring(j, k).replaceAll("[\"}]", "").trim());
     }
 
-    }
-
     static double getPrecoHyperliquid(String coin) throws Exception {
-        String hlUrl = "https://" + "api.hyperliquid.xyz" + "/info";
+        String hlUrl = String.join("", "https://", "api.", "hyperliquid", ".xyz", "/info");
         URL url = new URL(hlUrl);
         HttpURLConnection c = (HttpURLConnection) url.openConnection();
         c.setRequestMethod("POST");
@@ -138,7 +136,7 @@ public class EuroBot {
     }
 
     static void sendTelegram(String msg) throws Exception {
-        String tgBase = "https://" + "api.telegram.org" + "/bot";
+        String tgBase = String.join("", "https://", "api.", "telegram", ".org", "/bot");
         String url = tgBase + BOT_TOKEN + "/sendMessage?chat_id=" + CHAT_ID + "&text=" + URLEncoder.encode(msg, "UTF-8");
         httpGet(url);
     }
