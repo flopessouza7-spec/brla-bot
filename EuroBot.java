@@ -18,7 +18,6 @@ public class EuroBot {
     static final long TEMPO_CONFIRMACAO = 4L * 60 * 60 * 1000; // 4 horas
 
     // --- ALVO TP1 DA BNB (HYPERLIQUID) ---
-    // Deixe 0 para desligar. Quando abrir trade, coloque o preco do TP1 no Render!
     static double BNB_TP1 = Double.parseDouble(System.getenv().getOrDefault("BNB_TP1", "0"));
     static boolean jaAlertouBNB = false;
 
@@ -39,7 +38,9 @@ public class EuroBot {
         System.out.println("CLOUD ON PORT " + port + " | EURO: " + EURO_AERO_MIN + "-" + EURO_AERO_MAX + " | BNB_TP1: " + statusBNB);
         try {
             sendTelegram("✅ NUVEM ON!\nPool Euro (4h): " + EURO_AERO_MIN + " - " + EURO_AERO_MAX + "\nAlvo BNB TP1: " + statusBNB);
-        } catch (Exception e) {}
+        } catch (Exception e) {
+            System.out.println("Erro Telegram inicial: " + e.getMessage());
+        }
 
         while (true) {
             try {
