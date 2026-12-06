@@ -12,17 +12,22 @@ public class EuroBot {
     static double EURO_AERO_MAX = Double.parseDouble(System.getenv().getOrDefault("EURO_AERO_MAX", "1.09596"));
     static boolean jaAlertouEuroAero = false;
 
-    // --- CONFIRMAÇÃO DE 4 HORAS (240 MINUTOS) ---
+    // --- CONFIRMAÇÃO DE 4 HORAS PARA O EURO ---
     static long pendenteAeroInicio = 0;
     static String pendenteAeroDir = "";
-    static final long TEMPO_CONFIRMACAO = 4L * 60 * 60 * 1000; // 4 horas em milissegundos
+    static final long TEMPO_CONFIRMACAO = 4L * 60 * 60 * 1000; // 4 horas
+
+    // --- ALVO TP1 DA BNB (HYPERLIQUID) ---
+    // Deixe 0 para desligar. Quando abrir trade, coloque o preco do TP1 no Render!
+    static double BNB_TP1 = Double.parseDouble(System.getenv().getOrDefault("BNB_TP1", "0"));
+    static boolean jaAlertouBNB = false;
 
     public static void main(String[] args) throws Exception {
         int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "10000"));
         HttpServer s = HttpServer.create(new InetSocketAddress(port), 0);
         s.createContext("/", e -> {
             try {
-                String r = "OK NUVEM BR - EURO BASE (4H)";
+                String r = "OK NUVEM BR - EURO BASE (4H) + BNB TP1";
                 e.sendResponseHeaders(200, r.length());
                 e.getResponseBody().write(r.getBytes());
                 e.getResponseBody().close();
@@ -30,13 +35,15 @@ public class EuroBot {
         });
         s.start();
 
-        System.out.println("CLOUD ON PORT " + port + " | EURO_AERO: " + EURO_AERO_MIN + " - " + EURO_AERO_MAX + " | Confirmacao: 4h");
+        String statusBNB = BNB_TP1 > 0 ? ("$" + BNB_TP1) : "Desligado (0)";
+        System.out.println("CLOUD ON PORT " + port + " | EURO: " + EURO_AERO_MIN + "-" + EURO_AERO_MAX + " | BNB_TP1: " + statusBNB);
         try {
-            sendTelegram("✅ NUVEM EURO ON!\nPool Aerodrome Base: " + EURO_AERO_MIN + " - " + EURO_AERO_MAX + "\nConfirmacao fora do range: 4 horas");
+            sendTelegram("✅ NUVEM ON!\nPool Euro (4h): " + EURO_AERO_MIN + " - " + EURO_AERO_MAX + "\nAlvo BNB TP1: " + statusBNB);
         } catch (Exception e) {}
 
         while (true) {
             try {
+                // 1. MONITORAMENTO POOL EURO (CONFIRMAÇÃO 4H)
                 double precoAero = getPrecoPair(PAIR_AERODROME);
                 System.out.println("EURO Aerodrome: $" + precoAero);
 
@@ -47,7 +54,7 @@ public class EuroBot {
                         if (pendenteAeroInicio == 0) {
                             pendenteAeroInicio = System.currentTimeMillis();
                             pendenteAeroDir = dirAtual;
-                            System.out.println("AERODROME suspeita de " + dirAtual + " - aguardando 4 horas de confirmacao");
+                            System.out.println("AERODROME suspeita de " + dirAtual + " - aguardando 4h");
                         } else if (!pendenteAeroDir.equals(dirAtual)) {
                             pendenteAeroInicio = System.currentTimeMillis();
                             pendenteAeroDir = dirAtual;
@@ -66,18 +73,52 @@ public class EuroBot {
                     jaAlertouEuroAero = false;
                 }
 
+                // 2. MONITORAMENTO ALVO TP1 DA BNB (AVISO IMEDIATO NA HYPERLIQUID)
+                if (BNB_TP1 > 0 && !jaAlertouBNB) {
+                    double precoBNB = getPrecoHyperliquid("BNB");
+                    System.out.println("BNB Hyperliquid: $" + precoBNB + " | Alvo TP1: $" + BNB_TP1);
+
+                    if (precoBNB >= BNB_TP1) {
+                        sendTelegram("🎯 BNB BATEU O TP1 ($" + String.format("%.2f", precoBNB) + " >= $" + BNB_TP1 + ")!\nEntre na Hyperliquid e suba o Stop Loss para o Breakeven (BE)!");
+                        jaAlertouBNB = true;
+                    }
+                }
+
             } catch (Exception e) {
                 System.out.println("Erro no loop: " + e.getMessage());
             }
-            Thread.sleep(20000); // Checa a cada 20 segundos
+            Thread.sleep(20000);
         }
     }
 
     static double getPrecoPair(String pairAddress) throws Exception {
-        String json = httpGet("https://api.dexscreener.com/latest/dex/pairs/base/" + pairAddress);
+        String json = httpGet("https://dexscreener.com" + pairAddress);
         int i = json.indexOf("\"priceUsd\"");
         int j = json.indexOf(":", i) + 1;
         int k = json.indexOf(",", j);
+        return Double.parseDouble(json.substring(j, k).replaceAll("[\"}]", "").trim());
+    }
+
+    static double getPrecoHyperliquid(String coin) throws Exception {
+        URL url = new URL("https://hyperliquid.xyz");
+        HttpURLConnection c = (HttpURLConnection) url.openConnection();
+        c.setRequestMethod("POST");
+        c.setRequestProperty("Content-Type", "application/json");
+        c.setDoOutput(true);
+        String payload = "{\"type\":\"allMids\"}";
+        try (OutputStream os = c.getOutputStream()) {
+            os.write(payload.getBytes("UTF-8"));
+        }
+        BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream()));
+        StringBuilder sb = new StringBuilder();
+        String l;
+        while ((l = br.readLine()) != null) sb.append(l);
+        String json = sb.toString();
+
+        int i = json.indexOf("\"" + coin + "\"");
+        int j = json.indexOf(":", i) + 1;
+        int k = json.indexOf(",", j);
+        if (k == -1) k = json.indexOf("}", j);
         return Double.parseDouble(json.substring(j, k).replaceAll("[\"}]", "").trim());
     }
 
@@ -92,7 +133,7 @@ public class EuroBot {
     }
 
     static void sendTelegram(String msg) throws Exception {
-        String url = "https://api.telegram.org/bot" + BOT_TOKEN + "/sendMessage?chat_id=" + CHAT_ID + "&text=" + URLEncoder.encode(msg, "UTF-8");
+        String url = "https://telegram.org" + BOT_TOKEN + "/sendMessage?chat_id=" + CHAT_ID + "&text=" + URLEncoder.encode(msg, "UTF-8");
         httpGet(url);
     }
 }
