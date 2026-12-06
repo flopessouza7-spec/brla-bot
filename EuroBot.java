@@ -93,7 +93,8 @@ public class EuroBot {
     }
 
     static double getPrecoPair(String pairAddress) throws Exception {
-        String json = httpGet("https://dexscreener.com" + pairAddress);
+        String baseDex = "https://" + "https://dexscreener.com" + "/latest/dex/pairs/base/";
+        String json = httpGet(baseDex + pairAddress);
         int i = json.indexOf("\"priceUsd\"");
         int j = json.indexOf(":", i) + 1;
         int k = json.indexOf(",", j);
@@ -101,7 +102,8 @@ public class EuroBot {
     }
 
     static double getPrecoHyperliquid(String coin) throws Exception {
-        URL url = new URL("https://hyperliquid.xyz");
+        String hlUrl = "https://" + "api.hyperliquid.xyz" + "/info";
+        URL url = new URL(hlUrl);
         HttpURLConnection c = (HttpURLConnection) url.openConnection();
         c.setRequestMethod("POST");
         c.setRequestProperty("Content-Type", "application/json");
@@ -134,7 +136,8 @@ public class EuroBot {
     }
 
     static void sendTelegram(String msg) throws Exception {
-        String url = "https://telegram.org" + BOT_TOKEN + "/sendMessage?chat_id=" + CHAT_ID + "&text=" + URLEncoder.encode(msg, "UTF-8");
+        String tgBase = "https://" + "api.telegram.org" + "/bot";
+        String url = tgBase + BOT_TOKEN + "/sendMessage?chat_id=" + CHAT_ID + "&text=" + URLEncoder.encode(msg, "UTF-8");
         httpGet(url);
     }
 }
