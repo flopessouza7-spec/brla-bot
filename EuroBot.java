@@ -93,7 +93,7 @@ public class EuroBot {
     }
 
     static double getPrecoPair(String pairAddress) throws Exception {
-        String baseDex = "https://" + "https://dexscreener.com" + "/latest/dex/pairs/base/";
+        String baseDex = "https://dexscreener.com" + "/latest/dex/pairs/base/";
         String json = httpGet(baseDex + pairAddress);
         int i = json.indexOf("\"priceUsd\"");
         int j = json.indexOf(":", i) + 1;
