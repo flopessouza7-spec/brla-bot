@@ -92,13 +92,15 @@ public class EuroBot {
         }
     }
 
-    static double getPrecoPair(String pairAddress) throws Exception {
-        String baseDex = "https://dexscreener.com" + "/latest/dex/pairs/base/";
+        static double getPrecoPair(String pairAddress) throws Exception {
+        String baseDex = "https://api." + "https://dexscreener.com";
         String json = httpGet(baseDex + pairAddress);
         int i = json.indexOf("\"priceUsd\"");
         int j = json.indexOf(":", i) + 1;
         int k = json.indexOf(",", j);
         return Double.parseDouble(json.substring(j, k).replaceAll("[\"}]", "").trim());
+    }
+
     }
 
     static double getPrecoHyperliquid(String coin) throws Exception {
